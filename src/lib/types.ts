@@ -4,6 +4,8 @@
 export interface Filters {
   /** IDs de género de TMDB. OR: basta con que la peli tenga uno. */
   genres: number[];
+  /** IDs de género excluidos: la peli no puede tener ninguno. */
+  excludedGenres: number[];
   /** IDs de plataforma (watch provider) de TMDB. OR: basta con una. */
   providers: number[];
   /** Duración máxima en minutos. */

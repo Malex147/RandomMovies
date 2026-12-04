@@ -32,6 +32,12 @@ export function parseFilters(params: URLSearchParams): ParseResult {
   const genres = parseIdList(params.get("genres"), "genres");
   if (typeof genres === "string") return { ok: false, error: genres };
 
+  const excludedGenres = parseIdList(params.get("withoutGenres"), "withoutGenres");
+  if (typeof excludedGenres === "string") return { ok: false, error: excludedGenres };
+  if (genres.some((id) => excludedGenres.includes(id))) {
+    return { ok: false, error: "Un género no puede estar a la vez incluido y excluido" };
+  }
+
   const providers = parseIdList(params.get("providers"), "providers");
   if (typeof providers === "string") return { ok: false, error: providers };
 
@@ -45,6 +51,7 @@ export function parseFilters(params: URLSearchParams): ParseResult {
     ok: true,
     filters: {
       genres,
+      excludedGenres,
       providers,
       maxRuntime: maxRuntime === undefined ? undefined : Math.floor(maxRuntime),
       // 0 equivale a "sin filtro"
@@ -72,6 +79,9 @@ export function filtersToSearchParams(filters: Filters, exclude: number[] = []):
   const params = new URLSearchParams();
   if (exclude.length > 0) params.set("exclude", exclude.slice(-MAX_EXCLUDE).join(","));
   if (filters.genres.length > 0) params.set("genres", filters.genres.join(","));
+  if (filters.excludedGenres.length > 0) {
+    params.set("withoutGenres", filters.excludedGenres.join(","));
+  }
   if (filters.providers.length > 0) params.set("providers", filters.providers.join(","));
   if (filters.maxRuntime !== undefined) params.set("maxRuntime", String(filters.maxRuntime));
   if (filters.minRating !== undefined) params.set("minRating", String(filters.minRating));

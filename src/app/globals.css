@@ -11,6 +11,7 @@
   --color-brass: #e8b44c;
   --color-brass-deep: #c99228;
   --color-mauve: #c9a3b0;
+  --color-reject: #c8372d;
 
   --font-sans: var(--font-body);
   --font-display: var(--font-marquee);

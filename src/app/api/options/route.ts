@@ -13,7 +13,11 @@ export async function GET() {
     return Response.json({ error: configError } satisfies ApiError, { status: 500 });
   }
   try {
-    const [genres, allProviders] = await Promise.all([getGenres(), getProviders()]);
+    // Los logos son opcionales: si TMDB falla ahí, las plataformas salen sin logo.
+    const [genres, allProviders] = await Promise.all([
+      getGenres(),
+      getProviders().catch(() => []),
+    ]);
     const providers = toProviderOptions(allProviders);
     return Response.json({ genres, providers } satisfies OptionsResponse);
   } catch (err) {

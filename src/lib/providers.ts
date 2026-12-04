@@ -35,10 +35,13 @@ for (const p of MAIN_PROVIDERS) {
   for (const alias of p.aliases) BY_ANY_ID.set(alias, p);
 }
 
-/** Opciones del selector: solo principales, con el logo que da TMDB, en nuestro orden. */
+/**
+ * Opciones del selector: siempre todas las principales, en nuestro orden.
+ * De la lista de TMDB solo se toma el logo; si falta, se muestran sin logo.
+ */
 export function toProviderOptions(all: Option[]): Option[] {
   const logos = new Map(all.map((o) => [o.id, o.logoUrl]));
-  return MAIN_PROVIDERS.filter((m) => logos.has(m.id)).map((m) => ({
+  return MAIN_PROVIDERS.map((m) => ({
     id: m.id,
     name: m.name,
     logoUrl: logos.get(m.id),

@@ -8,7 +8,7 @@ Todos son opcionales. Sin seleccionar nada = sin filtro (cualquier película).
 
 | Filtro | Tipo | Semántica |
 |---|---|---|
-| Géneros | multiselección | **OR**: basta con que la peli tenga uno de los géneros elegidos |
+| Géneros | chip de 3 estados (clic: incluido → excluido → nada) | Incluidos: **OR**, basta con que tenga uno. Excluidos (rojo, tachado): no puede tener **ninguno** |
 | Plataformas | multiselección | **OR**: basta con que esté en una de las plataformas elegidas (región `ES`) |
 | Duración máxima | número (minutos) | `runtime <= valor` |
 | Valoración mínima | número (0–10) | `vote_average >= valor` |
@@ -59,8 +59,8 @@ src/
       options/route.ts       # GET → géneros y plataformas principales (cacheado)
   components/
     MoviePicker.tsx          # Client component: estado (filtros, peli, vistas) y llamadas a /api
-    FilterPanel.tsx          # Los 4 filtros como grupos de chips
-    ChipGroup.tsx            # Grupo de botones conmutables (aria-pressed)
+    FilterPanel.tsx          # Los 4 filtros como grupos de chips (+ EMPTY_FILTERS, cycleGenre)
+    ChipGroup.tsx            # Botones conmutables con estado off/on/excluded (aria-pressed + texto sr-only)
     MovieTicket.tsx          # Resultado como entrada de cine + EmptyTicket (estado inicial)
   lib/
     randomMovie.ts           # Servicio: getRandomMovie(filters, exclude). Lógica de selección.
@@ -92,9 +92,9 @@ Solo se muestran las principales en España (`MAIN_PROVIDERS` en `lib/providers.
 | Endpoint | Respuesta |
 |---|---|
 | `GET /api/options` | `200 OptionsResponse` (`{ genres, providers }`; géneros alfabéticos, solo plataformas principales) |
-| `GET /api/random?genres=28,12&providers=8,337&maxRuntime=120&minRating=7&exclude=550,13` | `200 Movie` · `400` params inválidos · `404` ningún resultado · `502` fallo de TMDB |
+| `GET /api/random?genres=28,12&withoutGenres=27&providers=8,337&maxRuntime=120&minRating=7&exclude=550,13` | `200 Movie` · `400` params inválidos · `404` ningún resultado · `502` fallo de TMDB |
 
-Los errores siempre son `{ "error": "mensaje en español" }` (`ApiError`). Todos los params de `/api/random` son opcionales; `minRating=0` equivale a sin filtro. `exclude` = IDs ya vistos (máx. 100, los inválidos se ignoran). `Movie.providers` solo trae plataformas principales.
+Los errores siempre son `{ "error": "mensaje en español" }` (`ApiError`). Todos los params de `/api/random` son opcionales; `minRating=0` equivale a sin filtro. `withoutGenres` = géneros excluidos (400 si un género está a la vez en `genres`). `exclude` = IDs de pelis ya vistas (máx. 100, los inválidos se ignoran). `Movie.providers` solo trae plataformas principales.
 
 ## Caché
 
@@ -117,13 +117,14 @@ TMDB no tiene endpoint aleatorio. Algoritmo en `getRandomMovie()` (`src/lib/rand
 
 1. Construir la query de `/discover/movie` a partir de los filtros:
    - `with_genres=28|12` (`|` = OR, `,` sería AND → usar `|`)
+   - `without_genres=27,10749` (excluye pelis con cualquiera de ellos; comprobado que `,` y `|` se comportan igual)
    - `with_watch_providers=8|337` + `watch_region=ES` (+ `with_watch_monetization_types=flatrate` para suscripción)
    - `with_runtime.lte=120` y `with_runtime.gte=1` (excluir pelis sin duración)
    - `vote_average.gte=7` y `vote_count.gte=50` (evitar notas con 2 votos)
    - Siempre: `include_adult=false`, `language=es-ES`
 2. Pedir la página 1 → leer `total_pages` (TMDB limita a **500** páginas).
 3. Elegir página aleatoria en `[1, min(total_pages, 500)]` (si es la 1, reutilizar) y barajar sus resultados.
-4. Para cada candidata, pedir el detalle `/movie/{id}?append_to_response=watch/providers` y **re-comprobar los filtros** con `matchesFilters()`. Devolver la primera que cumpla.
+4. Para cada candidata, pedir el detalle `/movie/{id}?append_to_response=watch/providers` y **re-comprobar los filtros** (duración, nota y géneros excluidos) con `matchesFilters()`. Devolver la primera que cumpla.
    - Motivo: **`with_runtime.lte` de TMDB no es fiable** (con máx. 95 min devuelve *Up* de 96, *WALL·E* de 98…, ~30% de fallos). La duración real solo está en el detalle.
    - Límites: hasta 3 páginas distintas y 12 detalles por petición.
 5. Si no hay resultados → 404 con mensaje claro para la UI.
@@ -131,7 +132,8 @@ TMDB no tiene endpoint aleatorio. Algoritmo en `getRandomMovie()` (`src/lib/rand
 Géneros (`/genre/movie/list`) y plataformas (`/watch/providers/movie?watch_region=ES`) cambian poco: caché de días (ver "Caché").
 
 Observaciones de los datos de TMDB:
-- `/watch/providers/movie` devuelve ~100 plataformas en ES, incluidas tiendas de alquiler/compra (Apple TV Store, Rakuten…) y variantes ("Netflix Standard with Ads"). Solo filtramos `flatrate|free|ads`, así que las tiendas no sirven → usamos la lista fija de "Plataformas".
+- **`/watch/providers/movie?watch_region=ES` devuelve una lista vacía** (desde dic. 2026; con US o GB sí funciona). Por eso `getProviders()` pide la lista global sin región y solo se usa para los logos: las opciones salen siempre de `MAIN_PROVIDERS`, y si los logos fallan se muestran sin logo. `/discover` y el detalle de cada peli sí funcionan bien para ES.
+- La lista de plataformas de TMDB trae ~100 para ES, incluidas tiendas de alquiler/compra (Apple TV Store, Rakuten…) y variantes ("Netflix Standard with Ads"). Solo filtramos `flatrate|free|ads`, así que las tiendas no sirven → usamos la lista fija de "Plataformas".
 - Pelis sin traducción al español devuelven el título original (p. ej. en japonés). Decidido: se deja así.
 
 ## Variables de entorno

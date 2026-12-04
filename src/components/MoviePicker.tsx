@@ -1,12 +1,10 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { FilterPanel } from "./FilterPanel";
+import { EMPTY_FILTERS, FilterPanel } from "./FilterPanel";
 import { EmptyTicket, MovieTicket } from "./MovieTicket";
 import { filtersToSearchParams } from "@/lib/filters";
 import type { ApiError, Filters, Movie, OptionsResponse } from "@/lib/types";
-
-const EMPTY_FILTERS: Filters = { genres: [], providers: [] };
 
 type Status =
   | { kind: "idle" }

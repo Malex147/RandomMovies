@@ -134,23 +134,23 @@ export async function getGenres(): Promise<Option[]> {
     .sort((a, b) => a.name.localeCompare(b.name, "es"));
 }
 
+/**
+ * Todas las plataformas de TMDB (solo se usa para sacar logos).
+ * Se pide SIN `watch_region`: con `watch_region=ES` TMDB devolvía una lista vacía
+ * (dic. 2026), aunque /discover y el detalle de cada peli sí funcionan para ES.
+ */
 export async function getProviders(): Promise<Option[]> {
   "use cache";
   cacheLife("days");
 
-  const reg = region();
   const data = await tmdbGet<{ results: RawProvider[] }>("/watch/providers/movie", {
-    watch_region: reg,
     language: language(),
   });
-  const priority = (p: RawProvider) => p.display_priorities?.[reg] ?? p.display_priority ?? 999;
-  return data.results
-    .sort((a, b) => priority(a) - priority(b))
-    .map((p) => ({
-      id: p.provider_id,
-      name: p.provider_name,
-      logoUrl: imageUrl(p.logo_path, "w92") ?? undefined,
-    }));
+  return data.results.map((p) => ({
+    id: p.provider_id,
+    name: p.provider_name,
+    logoUrl: imageUrl(p.logo_path, "w92") ?? undefined,
+  }));
 }
 
 // ---------------------------------------------------------------------------
@@ -169,6 +169,10 @@ export function buildDiscoverParams(filters: Filters): Record<string, string> {
   // "|" = OR en TMDB ("," sería AND)
   if (filters.genres.length > 0) {
     params.with_genres = filters.genres.join("|");
+  }
+  // Excluye las pelis que tengan cualquiera de estos géneros
+  if (filters.excludedGenres.length > 0) {
+    params.without_genres = filters.excludedGenres.join(",");
   }
   if (filters.providers.length > 0) {
     params.with_watch_providers = filters.providers.join("|");

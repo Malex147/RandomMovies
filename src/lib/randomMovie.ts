@@ -49,6 +49,9 @@ export function matchesFilters(movie: Movie, filters: Filters): boolean {
   if (filters.minRating !== undefined && movie.rating < filters.minRating) {
     return false;
   }
+  if (movie.genres.some((g) => filters.excludedGenres.includes(g.id))) {
+    return false;
+  }
   return true;
 }
 

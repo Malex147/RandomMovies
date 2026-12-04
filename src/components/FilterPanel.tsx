@@ -1,6 +1,6 @@
 "use client";
 
-import { ChipGroup, type Chip } from "./ChipGroup";
+import { ChipGroup, type Chip, type ChipState } from "./ChipGroup";
 import type { Filters, OptionsResponse } from "@/lib/types";
 
 const RUNTIME_CHIPS: Chip<number | undefined>[] = [
@@ -17,8 +17,27 @@ const RATING_CHIPS: Chip<number | undefined>[] = [
   { value: 8, label: "8 o más" },
 ];
 
+export const EMPTY_FILTERS: Filters = { genres: [], excludedGenres: [], providers: [] };
+
 const toggle = (list: number[], id: number) =>
   list.includes(id) ? list.filter((x) => x !== id) : [...list, id];
+
+const onOff = (selected: boolean): ChipState => (selected ? "on" : "off");
+
+/** Géneros: sin marcar → incluido → excluido → sin marcar. */
+function cycleGenre(filters: Filters, id: number): Filters {
+  if (filters.genres.includes(id)) {
+    return {
+      ...filters,
+      genres: filters.genres.filter((g) => g !== id),
+      excludedGenres: [...filters.excludedGenres, id],
+    };
+  }
+  if (filters.excludedGenres.includes(id)) {
+    return { ...filters, excludedGenres: filters.excludedGenres.filter((g) => g !== id) };
+  }
+  return { ...filters, genres: [...filters.genres, id] };
+}
 
 interface FilterPanelProps {
   options: OptionsResponse | null;
@@ -30,6 +49,7 @@ interface FilterPanelProps {
 export function FilterPanel({ options, optionsError, filters, onChange }: FilterPanelProps) {
   const hasFilters =
     filters.genres.length > 0 ||
+    filters.excludedGenres.length > 0 ||
     filters.providers.length > 0 ||
     filters.maxRuntime !== undefined ||
     filters.minRating !== undefined;
@@ -52,10 +72,16 @@ export function FilterPanel({ options, optionsError, filters, onChange }: Filter
         <>
           <ChipGroup
             legend="Géneros"
-            hint="Vale con que tenga uno"
+            hint="Un clic: vale con que tenga uno. Otro clic: que no lo tenga"
             chips={options.genres.map((g) => ({ value: g.id, label: g.name }))}
-            isSelected={(id) => filters.genres.includes(id)}
-            onToggle={(id) => onChange({ ...filters, genres: toggle(filters.genres, id) })}
+            stateOf={(id) =>
+              filters.genres.includes(id)
+                ? "on"
+                : filters.excludedGenres.includes(id)
+                  ? "excluded"
+                  : "off"
+            }
+            onToggle={(id) => onChange(cycleGenre(filters, id))}
           />
           <ChipGroup
             legend="Plataformas"
@@ -65,7 +91,7 @@ export function FilterPanel({ options, optionsError, filters, onChange }: Filter
               label: p.name,
               logoUrl: p.logoUrl,
             }))}
-            isSelected={(id) => filters.providers.includes(id)}
+            stateOf={(id) => onOff(filters.providers.includes(id))}
             onToggle={(id) => onChange({ ...filters, providers: toggle(filters.providers, id) })}
           />
         </>
@@ -74,21 +100,21 @@ export function FilterPanel({ options, optionsError, filters, onChange }: Filter
       <ChipGroup
         legend="Duración"
         chips={RUNTIME_CHIPS}
-        isSelected={(v) => filters.maxRuntime === v}
+        stateOf={(v) => onOff(filters.maxRuntime === v)}
         onToggle={(v) => onChange({ ...filters, maxRuntime: v })}
       />
       <ChipGroup
         legend="Nota mínima"
         hint="Sobre 10, en TMDB"
         chips={RATING_CHIPS}
-        isSelected={(v) => filters.minRating === v}
+        stateOf={(v) => onOff(filters.minRating === v)}
         onToggle={(v) => onChange({ ...filters, minRating: v })}
       />
 
       {hasFilters && (
         <button
           type="button"
-          onClick={() => onChange({ genres: [], providers: [] })}
+          onClick={() => onChange(EMPTY_FILTERS)}
           className="self-start text-sm text-mauve underline decoration-velvet-3 underline-offset-4 hover:text-ticket"
         >
           Quitar todos los filtros
