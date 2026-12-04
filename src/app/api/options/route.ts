@@ -1,13 +1,17 @@
 // GET /api/options → géneros y plataformas para los selectores del formulario.
 import { connection } from "next/server";
 import { toProviderOptions } from "@/lib/providers";
-import { getGenres, getProviders, TmdbError } from "@/lib/tmdb";
+import { getConfigError, getGenres, getProviders, TmdbError } from "@/lib/tmdb";
 import type { ApiError, OptionsResponse } from "@/lib/types";
 
 export async function GET() {
   // Resolver en cada petición (no en el build) para no congelar un error de TMDB.
   // Los datos siguen cacheados 1 día por "use cache" en lib/tmdb.ts.
   await connection();
+  const configError = getConfigError();
+  if (configError) {
+    return Response.json({ error: configError } satisfies ApiError, { status: 500 });
+  }
   try {
     const [genres, allProviders] = await Promise.all([getGenres(), getProviders()]);
     const providers = toProviderOptions(allProviders);

@@ -103,6 +103,7 @@ Los errores siempre son `{ "error": "mensaje en español" }` (`ApiError`). Todos
 - `discoverMovies` → `cacheLife("hours")`
 - `Math.random()` siempre **fuera** de funciones cacheadas (está en el servicio).
 - `/api/options` llama a `await connection()` para no prerenderizarse en el build (si TMDB fallase, se congelaría el error).
+- **En producción, Next oculta el mensaje de los errores lanzados dentro de `"use cache"`** (llegan como error genérico con `digest`, y `instanceof TmdbError` falla). Por eso la configuración se valida fuera, con `getConfigError()`, al principio de cada route handler.
 ```
 
 Reglas:
@@ -135,7 +136,7 @@ Observaciones de los datos de TMDB:
 
 ## Variables de entorno
 
-Definidas en `.env.local` (no se sube a git). Plantilla en `.env.example`.
+Definidas en `.env.local` (no se sube a git). Plantilla en `.env.example`. En Vercel hay que configurarlas a mano (Settings → Environments → Production → Environment Variables) y volver a desplegar.
 
 - `TMDB_API_TOKEN` — vale cualquiera de las dos credenciales de TMDB: la "API Key" v3 (32 hex → se envía como `?api_key=`) o el "API Read Access Token" v4 (JWT `eyJ...` → `Authorization: Bearer`). `tmdbGet()` detecta cuál es. Ahora mismo se usa la v3.
 - `TMDB_REGION` — región para plataformas (por defecto `ES`).

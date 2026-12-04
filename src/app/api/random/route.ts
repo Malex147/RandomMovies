@@ -3,12 +3,17 @@
 import type { NextRequest } from "next/server";
 import { parseExclude, parseFilters } from "@/lib/filters";
 import { getRandomMovie } from "@/lib/randomMovie";
-import { TmdbError } from "@/lib/tmdb";
+import { getConfigError, TmdbError } from "@/lib/tmdb";
 import type { ApiError, Movie } from "@/lib/types";
 
 const noStore = { "Cache-Control": "no-store" };
 
 export async function GET(request: NextRequest) {
+  const configError = getConfigError();
+  if (configError) {
+    return Response.json({ error: configError } satisfies ApiError, { status: 500 });
+  }
+
   const params = request.nextUrl.searchParams;
   const parsed = parseFilters(params);
   if (!parsed.ok) {

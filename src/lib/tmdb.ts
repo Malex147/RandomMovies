@@ -25,13 +25,25 @@ export class TmdbError extends Error {
   }
 }
 
+const MISSING_TOKEN_MESSAGE =
+  "Falta la variable de entorno TMDB_API_TOKEN (en local: .env.local; en Vercel: Settings → Environments → Production → Environment Variables, y volver a desplegar).";
+
+/**
+ * Comprueba la configuración FUERA de las funciones con "use cache": en producción,
+ * Next oculta el mensaje de los errores lanzados dentro de ellas.
+ * Devuelve el mensaje de error, o null si está todo bien.
+ */
+export function getConfigError(): string | null {
+  return process.env.TMDB_API_TOKEN?.trim() ? null : MISSING_TOKEN_MESSAGE;
+}
+
 const region = () => process.env.TMDB_REGION || "ES";
 const language = () => process.env.TMDB_LANGUAGE || "es-ES";
 
 async function tmdbGet<T>(path: string, params: Record<string, string> = {}): Promise<T> {
   const token = process.env.TMDB_API_TOKEN?.trim();
   if (!token) {
-    throw new TmdbError("Falta TMDB_API_TOKEN en .env.local");
+    throw new TmdbError(MISSING_TOKEN_MESSAGE);
   }
 
   const url = new URL(API_BASE + path);
