@@ -1,0 +1,44 @@
+# Dependencias
+node_modules/
+.pnp
+.pnp.*
+.yarn/*
+
+# Next.js
+.next/
+out/
+next-env.d.ts
+
+# Build / producción
+build/
+dist/
+*.tsbuildinfo
+
+# Testing
+coverage/
+
+# Variables de entorno (solo se sube la plantilla)
+.env
+.env*.local
+.env.*
+!.env.example
+
+# Logs
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# Vercel
+.vercel
+
+# SO / editores
+.DS_Store
+Thumbs.db
+*.pem
+.idea/
+.vscode/*
+!.vscode/extensions.json
+
+# Claude Code (ajustes locales)
+.claude/settings.local.json
