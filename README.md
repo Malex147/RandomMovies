@@ -4,7 +4,7 @@ Te recomienda una película aleatoria según los géneros, las plataformas, la d
 
 ## Puesta en marcha
 
-1. Copia `.env.example` a `.env.local` y pon tu "API Read Access Token" de TMDB en `TMDB_API_TOKEN`.
+1. Copia `.env.example` a `.env.local` y pon tu "API Key" o tu "API Read Access Token" de TMDB en `TMDB_API_TOKEN`.
 2. Instala y arranca:
 
 ```powershell

@@ -1,26 +1,113 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
-
+/* Paleta "taquilla": terciopelo de butaca, papel de entrada y latón. */
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --color-velvet: #2a0e1c;
+  --color-velvet-2: #3f1529;
+  --color-velvet-3: #55203a;
+  --color-ticket: #f3c9b6;
+  --color-ticket-shade: #e7b29c;
+  --color-ink: #3a1020;
+  --color-brass: #e8b44c;
+  --color-brass-deep: #c99228;
+  --color-mauve: #c9a3b0;
+
+  --font-sans: var(--font-body);
+  --font-display: var(--font-marquee);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+html {
+  color-scheme: dark;
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background: var(--color-velvet);
+  color: var(--color-ticket);
+  font-family: var(--font-body), system-ui, sans-serif;
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-brass);
+  outline-offset: 3px;
+}
+
+/* ---------------------------------------------------------------------------
+   Entrada de cine: matriz (póster) + cuerpo, separados por una línea perforada
+   con dos muescas semicirculares.
+   --------------------------------------------------------------------------- */
+.ticket {
+  --notch: 14px;
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(150px, 34%) 1fr;
+  background: var(--color-ticket);
+  color: var(--color-ink);
+  border-radius: 6px;
+}
+
+.ticket-stub {
+  position: relative;
+  border-right: 2px dashed color-mix(in srgb, var(--color-ink) 35%, transparent);
+}
+
+/* Muescas arriba y abajo de la perforación */
+.ticket-stub::before,
+.ticket-stub::after {
+  content: "";
+  position: absolute;
+  right: calc(var(--notch) * -1 - 1px);
+  width: calc(var(--notch) * 2);
+  height: calc(var(--notch) * 2);
+  border-radius: 50%;
+  background: var(--color-velvet);
+}
+.ticket-stub::before {
+  top: calc(var(--notch) * -1);
+}
+.ticket-stub::after {
+  bottom: calc(var(--notch) * -1);
+}
+
+@media (max-width: 639px) {
+  .ticket {
+    grid-template-columns: 1fr;
+  }
+  .ticket-stub {
+    border-right: 0;
+    border-bottom: 2px dashed color-mix(in srgb, var(--color-ink) 35%, transparent);
+  }
+  .ticket-stub::before,
+  .ticket-stub::after {
+    top: auto;
+    right: auto;
+    bottom: calc(var(--notch) * -1 - 1px);
+  }
+  .ticket-stub::before {
+    left: calc(var(--notch) * -1);
+  }
+  .ticket-stub::after {
+    right: calc(var(--notch) * -1);
+  }
+}
+
+/* La entrada "sale impresa" de la taquilla. Único movimiento de la página. */
+@keyframes ticket-print {
+  from {
+    transform: translateY(-18px);
+    clip-path: inset(0 0 100% 0 round 6px);
+  }
+  to {
+    transform: translateY(0);
+    clip-path: inset(0 0 0 0 round 6px);
+  }
+}
+
+.ticket-print {
+  animation: ticket-print 520ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ticket-print {
+    animation: none;
+  }
 }
